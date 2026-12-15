@@ -1,0 +1,64 @@
+name: CI & Deploy Hook
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  test-and-contract:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Run unit, security hygiene, and OpenAPI contract tests
+        run: pytest -v
+
+  container-smoke-and-deploy:
+    needs: test-and-contract
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Build production Docker image
+        run: docker build -t fin-data-api:ci .
+
+      - name: Smoke test container /health and 401 auth rejection
+        run: |
+          docker run -d --name fin-api-smoke -p 8000:8000 -e APP_ENV=ci fin-data-api:ci
+          trap 'docker rm -f fin-api-smoke' EXIT
+          for i in $(seq 1 15); do
+            if curl -fsS http://127.0.0.1:8000/health; then
+              break
+            fi
+            sleep 1
+          done
+          STATUS=$(curl -s -o /dev/null -w "%{http_code}" http://127.0.0.1:8000/v1/funds)
+          echo "Unauthenticated /v1/funds HTTP status: $STATUS"
+          test "$STATUS" = "401"
+
+      - name: Trigger Render deploy hook on main push (when configured)
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        env:
+          RENDER_DEPLOY_HOOK_URL: ${{ secrets.RENDER_DEPLOY_HOOK_URL }}
+        run: |
+          if [ -n "$RENDER_DEPLOY_HOOK_URL" ]; then
+            curl -fsS -X POST "$RENDER_DEPLOY_HOOK_URL"
+            echo "Triggered Render deploy hook."
+          else
+            echo "RENDER_DEPLOY_HOOK_URL not configured yet; skipping remote deploy trigger."
+          fi

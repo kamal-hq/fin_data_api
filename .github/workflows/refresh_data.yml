@@ -1,0 +1,51 @@
+name: Scheduled Refresh & Upstream 13F Hook
+
+on:
+  schedule:
+    # Weekly Monday 06:00 UTC refresh check
+    - cron: "0 6 * * 1"
+  workflow_dispatch:
+    inputs:
+      quarter:
+        description: "Optional SEC filing quarter (e.g. 2025-Q4)"
+        required: false
+        default: "manual"
+  repository_dispatch:
+    types: [sec_13f_new_quarter]
+
+permissions:
+  contents: read
+
+jobs:
+  validate-and-refresh:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Record trigger metadata
+        run: |
+          echo "Event: ${{ github.event_name }}"
+          echo "Quarter payload: ${{ github.event.client_payload.quarter || github.event.inputs.quarter || 'scheduled' }}"
+
+      - name: Verify snapshot DB integrity and contract tests
+        run: pytest -v
+
+      - name: Trigger Render redeploy if hook secret is set
+        env:
+          RENDER_DEPLOY_HOOK_URL: ${{ secrets.RENDER_DEPLOY_HOOK_URL }}
+        run: |
+          if [ -n "$RENDER_DEPLOY_HOOK_URL" ]; then
+            curl -fsS -X POST "$RENDER_DEPLOY_HOOK_URL"
+            echo "Redeploy triggered after refresh verification."
+          else
+            echo "RENDER_DEPLOY_HOOK_URL not configured; verified snapshot tests cleanly."
+          fi
