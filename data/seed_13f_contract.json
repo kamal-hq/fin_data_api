@@ -1,0 +1,369 @@
+{
+  "schema_version": "1.0.0",
+  "data_source": "contract_fixture_p1_p5_schema",
+  "is_contract_fixture": true,
+  "provenance_note": "Schema-accurate contract fixture modeling Projects 1 & 5 (sec_13f_analyzer / sec_13f_autopilot), which live outside this workspace. Run scripts/sync_upstream.py --p1-json <path> to swap in live 13F JSON exports without changing API code.",
+  "latest_quarter": "2025-Q3",
+  "funds": [
+    {
+      "cik": "0001067983",
+      "institution_name": "Berkshire Hathaway Inc",
+      "institution_type": "conglomerate",
+      "quarter": "2025-Q3",
+      "filing_date": "2025-11-14",
+      "total_value_usd_m": 267340.5,
+      "holdings_count": 41,
+      "reconciled_to_cover_page": true,
+      "qoq_value_change_pct": 1.85
+    },
+    {
+      "cik": "0001021944",
+      "institution_name": "Temasek Holdings (Private) Ltd",
+      "institution_type": "sovereign_wealth",
+      "quarter": "2025-Q3",
+      "filing_date": "2025-11-14",
+      "total_value_usd_m": 44120.8,
+      "holdings_count": 78,
+      "reconciled_to_cover_page": true,
+      "qoq_value_change_pct": 4.62
+    },
+    {
+      "cik": "0001350694",
+      "institution_name": "Bridgewater Associates LP",
+      "institution_type": "hedge_fund",
+      "quarter": "2025-Q3",
+      "filing_date": "2025-11-13",
+      "total_value_usd_m": 21840.2,
+      "holdings_count": 612,
+      "reconciled_to_cover_page": true,
+      "qoq_value_change_pct": 3.14
+    },
+    {
+      "cik": "0001423053",
+      "institution_name": "Citadel Advisors LLC",
+      "institution_type": "hedge_fund",
+      "quarter": "2025-Q3",
+      "filing_date": "2025-11-14",
+      "total_value_usd_m": 109450.0,
+      "holdings_count": 4890,
+      "reconciled_to_cover_page": true,
+      "qoq_value_change_pct": 5.40
+    },
+    {
+      "cik": "0001273087",
+      "institution_name": "Millennium Management LLC",
+      "institution_type": "hedge_fund",
+      "quarter": "2025-Q3",
+      "filing_date": "2025-11-14",
+      "total_value_usd_m": 114280.6,
+      "holdings_count": 5120,
+      "reconciled_to_cover_page": true,
+      "qoq_value_change_pct": 2.91
+    },
+    {
+      "cik": "0001037389",
+      "institution_name": "Renaissance Technologies LLC",
+      "institution_type": "hedge_fund",
+      "quarter": "2025-Q3",
+      "filing_date": "2025-11-13",
+      "total_value_usd_m": 68910.4,
+      "holdings_count": 3410,
+      "reconciled_to_cover_page": true,
+      "qoq_value_change_pct": 4.08
+    },
+    {
+      "cik": "0001603466",
+      "institution_name": "Point72 Asset Management LP",
+      "institution_type": "hedge_fund",
+      "quarter": "2025-Q3",
+      "filing_date": "2025-11-14",
+      "total_value_usd_m": 49675.3,
+      "holdings_count": 1945,
+      "reconciled_to_cover_page": true,
+      "qoq_value_change_pct": 3.72
+    },
+    {
+      "cik": "0001067983",
+      "institution_name": "Berkshire Hathaway Inc",
+      "institution_type": "conglomerate",
+      "quarter": "2025-Q2",
+      "filing_date": "2025-08-14",
+      "total_value_usd_m": 262484.5,
+      "holdings_count": 40,
+      "reconciled_to_cover_page": true,
+      "qoq_value_change_pct": 1.12
+    },
+    {
+      "cik": "0001021944",
+      "institution_name": "Temasek Holdings (Private) Ltd",
+      "institution_type": "sovereign_wealth",
+      "quarter": "2025-Q2",
+      "filing_date": "2025-08-14",
+      "total_value_usd_m": 42172.4,
+      "holdings_count": 75,
+      "reconciled_to_cover_page": true,
+      "qoq_value_change_pct": 2.30
+    },
+    {
+      "cik": "0001350694",
+      "institution_name": "Bridgewater Associates LP",
+      "institution_type": "hedge_fund",
+      "quarter": "2025-Q2",
+      "filing_date": "2025-08-13",
+      "total_value_usd_m": 21175.3,
+      "holdings_count": 598,
+      "reconciled_to_cover_page": true,
+      "qoq_value_change_pct": -0.84
+    },
+    {
+      "cik": "0001423053",
+      "institution_name": "Citadel Advisors LLC",
+      "institution_type": "hedge_fund",
+      "quarter": "2025-Q2",
+      "filing_date": "2025-08-14",
+      "total_value_usd_m": 103842.5,
+      "holdings_count": 4760,
+      "reconciled_to_cover_page": true,
+      "qoq_value_change_pct": 4.15
+    },
+    {
+      "cik": "0001273087",
+      "institution_name": "Millennium Management LLC",
+      "institution_type": "hedge_fund",
+      "quarter": "2025-Q2",
+      "filing_date": "2025-08-14",
+      "total_value_usd_m": 111049.1,
+      "holdings_count": 4990,
+      "reconciled_to_cover_page": true,
+      "qoq_value_change_pct": 1.95
+    },
+    {
+      "cik": "0001037389",
+      "institution_name": "Renaissance Technologies LLC",
+      "institution_type": "hedge_fund",
+      "quarter": "2025-Q2",
+      "filing_date": "2025-08-13",
+      "total_value_usd_m": 66209.1,
+      "holdings_count": 3340,
+      "reconciled_to_cover_page": true,
+      "qoq_value_change_pct": 2.74
+    },
+    {
+      "cik": "0001603466",
+      "institution_name": "Point72 Asset Management LP",
+      "institution_type": "hedge_fund",
+      "quarter": "2025-Q2",
+      "filing_date": "2025-08-14",
+      "total_value_usd_m": 47893.7,
+      "holdings_count": 1890,
+      "reconciled_to_cover_page": true,
+      "qoq_value_change_pct": 2.11
+    }
+  ],
+  "signals": [
+    {
+      "signal_id": "2025-Q3-GOOGL",
+      "quarter": "2025-Q3",
+      "ticker": "GOOGL",
+      "issuer_name": "Alphabet Inc",
+      "cusip": "02079K305",
+      "signal_type": "cross_category_convergence",
+      "funds_buying_count": 4,
+      "buyer_institutions": [
+        "Berkshire Hathaway Inc",
+        "Temasek Holdings (Private) Ltd",
+        "Bridgewater Associates LP",
+        "Citadel Advisors LLC"
+      ],
+      "cross_category": true,
+      "net_dollar_flow_usd_m": 18740.0,
+      "split_adjusted": true
+    },
+    {
+      "signal_id": "2025-Q3-MSFT",
+      "quarter": "2025-Q3",
+      "ticker": "MSFT",
+      "issuer_name": "Microsoft Corp",
+      "cusip": "594918104",
+      "signal_type": "cross_category_convergence",
+      "funds_buying_count": 4,
+      "buyer_institutions": [
+        "Temasek Holdings (Private) Ltd",
+        "Bridgewater Associates LP",
+        "Millennium Management LLC",
+        "Point72 Asset Management LP"
+      ],
+      "cross_category": true,
+      "net_dollar_flow_usd_m": 3420.5,
+      "split_adjusted": true
+    },
+    {
+      "signal_id": "2025-Q3-NVDA",
+      "quarter": "2025-Q3",
+      "ticker": "NVDA",
+      "issuer_name": "NVIDIA Corp",
+      "cusip": "67066G104",
+      "signal_type": "hedge_fund_only_convergence",
+      "funds_buying_count": 4,
+      "buyer_institutions": [
+        "Citadel Advisors LLC",
+        "Millennium Management LLC",
+        "Renaissance Technologies LLC",
+        "Point72 Asset Management LP"
+      ],
+      "cross_category": false,
+      "net_dollar_flow_usd_m": 2890.2,
+      "split_adjusted": true
+    },
+    {
+      "signal_id": "2025-Q3-AMZN",
+      "quarter": "2025-Q3",
+      "ticker": "AMZN",
+      "issuer_name": "Amazon.com Inc",
+      "cusip": "023135106",
+      "signal_type": "cross_category_convergence",
+      "funds_buying_count": 3,
+      "buyer_institutions": [
+        "Temasek Holdings (Private) Ltd",
+        "Citadel Advisors LLC",
+        "Bridgewater Associates LP"
+      ],
+      "cross_category": true,
+      "net_dollar_flow_usd_m": 2150.8,
+      "split_adjusted": true
+    },
+    {
+      "signal_id": "2025-Q3-META",
+      "quarter": "2025-Q3",
+      "ticker": "META",
+      "issuer_name": "Meta Platforms Inc",
+      "cusip": "30303M102",
+      "signal_type": "hedge_fund_only_convergence",
+      "funds_buying_count": 3,
+      "buyer_institutions": [
+        "Millennium Management LLC",
+        "Renaissance Technologies LLC",
+        "Point72 Asset Management LP"
+      ],
+      "cross_category": false,
+      "net_dollar_flow_usd_m": 1640.4,
+      "split_adjusted": true
+    },
+    {
+      "signal_id": "2025-Q3-KO",
+      "quarter": "2025-Q3",
+      "ticker": "KO",
+      "issuer_name": "The Coca-Cola Co",
+      "cusip": "191216100",
+      "signal_type": "new_position_cluster",
+      "funds_buying_count": 2,
+      "buyer_institutions": [
+        "Bridgewater Associates LP",
+        "Renaissance Technologies LLC"
+      ],
+      "cross_category": false,
+      "net_dollar_flow_usd_m": 412.6,
+      "split_adjusted": true
+    },
+    {
+      "signal_id": "2025-Q3-V",
+      "quarter": "2025-Q3",
+      "ticker": "V",
+      "issuer_name": "Visa Inc",
+      "cusip": "92826C839",
+      "signal_type": "hedge_fund_only_convergence",
+      "funds_buying_count": 3,
+      "buyer_institutions": [
+        "Citadel Advisors LLC",
+        "Millennium Management LLC",
+        "Point72 Asset Management LP"
+      ],
+      "cross_category": false,
+      "net_dollar_flow_usd_m": 985.3,
+      "split_adjusted": true
+    },
+    {
+      "signal_id": "2025-Q3-CB",
+      "quarter": "2025-Q3",
+      "ticker": "CB",
+      "issuer_name": "Chubb Ltd",
+      "cusip": "H1467J104",
+      "signal_type": "new_position_cluster",
+      "funds_buying_count": 2,
+      "buyer_institutions": [
+        "Berkshire Hathaway Inc",
+        "Citadel Advisors LLC"
+      ],
+      "cross_category": true,
+      "net_dollar_flow_usd_m": 1280.0,
+      "split_adjusted": true
+    },
+    {
+      "signal_id": "2025-Q2-AAPL",
+      "quarter": "2025-Q2",
+      "ticker": "AAPL",
+      "issuer_name": "Apple Inc",
+      "cusip": "037833100",
+      "signal_type": "hedge_fund_only_convergence",
+      "funds_buying_count": 3,
+      "buyer_institutions": [
+        "Citadel Advisors LLC",
+        "Renaissance Technologies LLC",
+        "Point72 Asset Management LP"
+      ],
+      "cross_category": false,
+      "net_dollar_flow_usd_m": 1920.7,
+      "split_adjusted": true
+    },
+    {
+      "signal_id": "2025-Q2-TSM",
+      "quarter": "2025-Q2",
+      "ticker": "TSM",
+      "issuer_name": "Taiwan Semiconductor Manufacturing Co",
+      "cusip": "874039100",
+      "signal_type": "cross_category_convergence",
+      "funds_buying_count": 3,
+      "buyer_institutions": [
+        "Temasek Holdings (Private) Ltd",
+        "Bridgewater Associates LP",
+        "Millennium Management LLC"
+      ],
+      "cross_category": true,
+      "net_dollar_flow_usd_m": 1485.9,
+      "split_adjusted": true
+    },
+    {
+      "signal_id": "2025-Q2-PEP",
+      "quarter": "2025-Q2",
+      "ticker": "PEP",
+      "issuer_name": "PepsiCo Inc",
+      "cusip": "713448108",
+      "signal_type": "new_position_cluster",
+      "funds_buying_count": 2,
+      "buyer_institutions": [
+        "Bridgewater Associates LP",
+        "Millennium Management LLC"
+      ],
+      "cross_category": false,
+      "net_dollar_flow_usd_m": 318.4,
+      "split_adjusted": true
+    },
+    {
+      "signal_id": "2025-Q2-JPM",
+      "quarter": "2025-Q2",
+      "ticker": "JPM",
+      "issuer_name": "JPMorgan Chase & Co",
+      "cusip": "46625H100",
+      "signal_type": "hedge_fund_only_convergence",
+      "funds_buying_count": 3,
+      "buyer_institutions": [
+        "Citadel Advisors LLC",
+        "Millennium Management LLC",
+        "Point72 Asset Management LP"
+      ],
+      "cross_category": false,
+      "net_dollar_flow_usd_m": 1125.1,
+      "split_adjusted": true
+    }
+  ]
+}
