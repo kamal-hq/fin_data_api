@@ -1,35 +1,28 @@
 # Project Memory: `fin_data_api`
 
 ## 1. Current State
-- **Stage:** Repository initialized (Session 0).
-- **Schedule Position:** Recommended #3 (last) in build order—build after `retention_roi_analytics` and `fin_report_pipeline` so upstream schemas and validated data are ready.
-- **Next Action:** Phase 0 (when reached) — Verify free-tier cloud host limits/cold starts, pick Jira Free vs. GitHub Projects, and confirm upstream data contracts from P1/P2/P5.
+- **Stage:** Local v1.0.0 Build & Governance Closeout Complete (`main`).
+- **Schedule Position:** Project 3 of 3 built (`fin_data_api` follows `retention_roi_analytics` and `fin_report_pipeline`).
+- **Next Action (User):** Push `fin_data_api` to GitHub, connect `render.yaml` on Render Free Tier, configure `API_KEY_HASHES` and `RENDER_DEPLOY_HOOK_URL`, and re-run `tests/load/run_load_test.py --base-url <RENDER_URL>` to record live cloud cold-start latency.
 
-## 2. Open Decisions
-- [ ] **Free-Tier Cloud Host (ADR-001):** Check current free-tier limits, sleep timeouts, and Docker support before committing to a host.
-- [ ] **Delivery Tracker (ADR-002):** Jira Free vs. GitHub Projects.
-- [ ] **API Data Store Strategy (ADR-003):** Read-only SQLite artifact refreshed via GitHub Actions vs. free-tier hosted DB.
-- [ ] **Primary Consumer Demo (ADR-004):** Power BI vs. Excel Power Query web connector.
-
-## 3. Confirmed Decisions Log
-*(Record finalized decisions with date and rationale here.)*
-
+## 2. Locked Decisions Log
 | Date | Decision | Rationale |
 | --- | --- | --- |
-| — | — | — |
+| 2026-12-15 | **ADR-001: Render Free Web Service (`render.yaml`, Docker)** | 512 MB RAM, 0.1 CPU, 750 free instance hrs/month, Docker support; 15-min inactivity spin-down (~50–60s cold start) documented honestly. |
+| 2026-12-15 | **ADR-002: GitHub Projects** | Sprint/milestone plan (`docs/governance/delivery_plan.md`) co-located with repo issues and GitHub Actions CI. |
+| 2026-12-15 | **ADR-003: Bundled Read-Only SQLite Snapshot (`data/api_snapshot.db`)** | 116 KB snapshot synced atomically via `scripts/sync_upstream.py`, zero managed DB limits, self-contained CI, opened with `?mode=ro`. |
+| 2026-12-15 | **ADR-004: Both Power BI Web & Excel Power Query + Python Client** | Parameterized `.pq` scripts avoid hardcoded keys; Python `httpx` demo (`client_demo.py`) provides repeatable HTTP verification. |
 
-## 4. Lessons Carried Forward (from Projects 1 & 5)
-1. **Strict secret hygiene:** Never expose keys in code, configs, CI logs, or terminal sessions shared carelessly; store only hashed API keys on the server.
-2. **No local-only CI dependencies:** Contract, unit, and auth tests must run cleanly in GitHub Actions against committed sample/fixture datasets.
-3. **Honest measurement:** Report real warm p50/p95 latency and cold-start behavior from the load test—never claim enterprise SLAs for a free-tier deployment.
+## 3. Lessons Carried Forward & New Lessons
+1. **Strict secret hygiene:** Never expose keys in code, configs, `.pq` files, CI logs, or terminal sessions; only SHA-256 hashes live in `API_KEY_HASHES`.
+2. **No local-only CI dependencies:** Tests run against committed `data/api_snapshot.db`; optional cross-check against `../fin_report_pipeline/data/fin_report.db` executes locally when present and skips cleanly in CI.
+3. **Subprocess pipe hygiene in benchmarks:** Always drain or redirect `DEVNULL` for child server stdio under concurrent HTTP load tests so Windows pipe buffers cannot stall Uvicorn.
 
-## 5. Measured Results Ledger
-*(Populate strictly with observed, verified numbers after Phase 6/7—do not estimate or pre-fill.)*
-
+## 4. Measured Results Ledger
 | Metric | Value | How Verified / Notes |
 | --- | --- | --- |
-| Live API URL & `/docs` status | *Pending* | — |
-| Auth rejection tests (no/bad key → 401/403) | *Pending* | — |
-| Warm latency (p50 / p95 ms) & cold-start latency | *Pending* | — |
-| Unit + OpenAPI contract test counts | *Pending* | — |
-| Deploy-on-merge CI status | *Pending* | — |
+| Upstream sync reconciliation (Project 2) | **`$0.00` revenue delta** (`115` rows, `$1,108,643,298,000.00`) | `python scripts/sync_upstream.py` vs. `fin_report.db` |
+| Unit + Security Hygiene + OpenAPI Contract tests | **20 / 20 PASS (`1.52s`)** | `python -m pytest -v` |
+| Auth rejection tests (`401` missing / `403` invalid / fail-closed) | **7 / 7 PASS** (unit + `client_demo.py` live `401`) | `tests/unit/test_api.py` & `docs/consumers/client_demo.py --spawn-local` |
+| Warm local HTTP latency (`200` req, concurrency `10`) | **82.9 req/s (`p50=103.73 ms`, `p95=229.73 ms`)** | `tests/load/run_load_test.py --spawn-local` (`docs/load_test_report.md`) |
+| Live Render public URL, `/docs`, cold-start & CI badge | *Pending user GitHub push & Render connect* | Blueprint `render.yaml` & `.github/workflows/ci.yml` ready |

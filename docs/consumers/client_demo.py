@@ -18,22 +18,33 @@ import httpx
 REPO_ROOT = Path(__file__).resolve().parent.parent.parent
 
 
-def _wait_for_health(client: httpx.Client, base_url: str, timeout_s: float = 15.0) -> None:
+def _wait_for_health(
+    client: httpx.Client,
+    base_url: str,
+    proc: subprocess.Popen[bytes] | None = None,
+    timeout_s: float = 30.0,
+) -> None:
     deadline = time.monotonic() + timeout_s
     while time.monotonic() < deadline:
+        if proc is not None and proc.poll() is not None:
+            raise RuntimeError(f"Server exited early with code {proc.returncode}")
         try:
             resp = client.get(f"{base_url}/health")
             if resp.status_code == 200:
                 return
         except httpx.HTTPError:
             pass
-        time.sleep(0.2)
+        time.sleep(0.25)
     raise RuntimeError(f"Server did not become healthy at {base_url} within {timeout_s}s")
 
 
-def run_consumer_checks(base_url: str, api_key: str) -> dict[str, object]:
+def run_consumer_checks(
+    base_url: str,
+    api_key: str,
+    proc: subprocess.Popen[bytes] | None = None,
+) -> dict[str, object]:
     with httpx.Client(timeout=15.0) as client:
-        _wait_for_health(client, base_url)
+        _wait_for_health(client, base_url, proc=proc)
         health = client.get(f"{base_url}/health")
         health.raise_for_status()
 
@@ -101,15 +112,15 @@ def main() -> None:
                     str(args.port),
                     "--log-level",
                     "warning",
+                    "--no-access-log",
                 ],
                 cwd=str(REPO_ROOT),
                 env=env,
-                stdout=subprocess.PIPE,
-                stderr=subprocess.PIPE,
-                text=True,
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
             )
 
-        summary = run_consumer_checks(base_url, api_key)
+        summary = run_consumer_checks(base_url, api_key, proc=proc)
         print(json.dumps(summary, indent=2))
     finally:
         if proc is not None:
