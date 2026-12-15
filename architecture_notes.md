@@ -64,7 +64,14 @@ fin_data_api/
 │   ├── unit/                 # Auth, validation, pagination, filters
 │   ├── contract/             # OpenAPI schema contract tests
 │   └── load/                 # Latency benchmark script
+├── render.yaml               # Render Free Web Service Docker blueprint
+├── requirements.txt          # Runtime & test dependencies
+├── scripts/
+│   ├── sync_upstream.py      # Sync P2 SQLite + P1/P5 13F contract JSON -> snapshot DB
+│   ├── generate_api_key.py   # Generate random API key + SHA-256 hash
+│   └── notify_new_quarter.py # Project 5 repository_dispatch trigger
 ├── docs/
+│   ├── consumers/            # Power BI & Excel Power Query M-code + client demo
 │   └── governance/
 │       ├── requirements.md
 │       ├── integration_patterns.md
@@ -79,7 +86,7 @@ fin_data_api/
 ## 3. Architecture Decision Records (ADR)
 | ID | Decision | Status | Chosen Option & Rationale |
 | --- | --- | --- | --- |
-| ADR-001 | Free-tier cloud hosting provider | Open | Evaluate current free-tier limits, sleep/cold-start behavior, and Docker support in Phase 0. |
-| ADR-002 | Delivery tracking tool | Open | Jira Free vs. GitHub Projects for sprints, dependencies, and status reporting. |
-| ADR-003 | API runtime data store | Open | Bundled read-only SQLite snapshot refreshed via CI vs. free-tier managed DB. |
-| ADR-004 | Primary BI consumer demonstration | Open | Power BI Web query vs. Excel Power Query (or both if quick). |
+| ADR-001 | Free-tier cloud hosting provider | **Locked** | **Render Free Web Service** (Docker via `render.yaml`, 512 MB RAM, ~0.1 CPU, 750 free instance hrs/month, stateless, 15-min inactivity spin-down with ~50–60s cold start). |
+| ADR-002 | Delivery tracking tool | **Locked** | **GitHub Projects** (sprint backlog and milestone plan documented in `docs/governance/delivery_plan.md`, co-located with repo, issues, and CI). |
+| ADR-003 | API runtime data store | **Locked** | **Bundled read-only SQLite snapshot** (`data/api_snapshot.db`) refreshed via `scripts/sync_upstream.py` and GitHub Actions (zero external DB cost, fast warm queries, self-contained CI). |
+| ADR-004 | Primary BI consumer demonstration | **Locked** | **Both Power BI Web Connector and Excel Power Query** (`From Web` sharing documented M-code in `docs/consumers/`, plus executable Python `httpx` verification client). |

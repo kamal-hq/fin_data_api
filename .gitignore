@@ -1,0 +1,32 @@
+# Python bytecode & caches
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Virtual environments
+.venv/
+venv/
+env/
+
+# Secrets & local configuration (NEVER commit)
+.env
+.env.*
+*.pem
+*.key
+secrets/
+
+# Logs & OS artifacts
+*.log
+.DS_Store
+Thumbs.db
+
+# IDE files
+.vscode/
+.idea/
+
+# Keep small bundled read-only snapshot DB and 13F contract seed for stateless Docker deploy & CI
+!data/api_snapshot.db
+!data/seed_13f_contract.json

@@ -4,7 +4,7 @@
 - **Portfolio Project #:** 4 of 5
 - **Recommended Build Order:** #3 / Last (serves validated outputs from earlier projects)
 - **Estimated Effort:** 6–8 focused sessions (2–3 hours per session)
-- **Current Status:** Initialized (scheduled last; awaiting free-tier host, tracker, and consumer choices)
+- **Current Status:** Active Build (ADRs locked in Phase 0: Render Free Docker, GitHub Projects, bundled read-only SQLite snapshot, Power BI + Excel Power Query)
 - **Target Roles:** BI Engineer, Analytics Engineer, Consulting, Fintech
 - **Niche Fit:** APIs, cloud integration, security hygiene, and enterprise delivery governance
 
@@ -25,11 +25,11 @@
 - **Hardware / OS:** Windows laptop; Docker + GitHub Actions CI/CD.
 - **Agent Quota:** Quota-limited CLI coding agent—Muhammad owns requirements, governance artifacts, API contract, and security decisions; AI builds scaffolding, Dockerfile, tests, and CI.
 
-## 4. Open Decisions
-1. **Free-Tier Cloud Host:** Evaluate and select a free-tier host after verifying current resource limits and cold-start behavior.
-2. **Delivery Tracker:** Choose Jira Free vs. GitHub Projects for tracking backlog, dependencies, and milestones.
-3. **Primary BI Consumer:** Choose Power BI vs. Excel Power Query for the live authenticated consumer demo.
-4. **Data Storage on Free Tier:** Decide whether to bundle read-only SQLite snapshots in the container/refresh job vs. a free-tier hosted DB.
+## 4. Locked Architecture Decisions
+1. **Free-Tier Cloud Host (ADR-001):** Render Free Web Service (Docker + `render.yaml`, 512 MB RAM, 0.1 CPU, 750 hrs/mo, stateless, 15-min inactivity spin-down / ~50–60s cold start).
+2. **Delivery Tracker (ADR-002):** GitHub Projects (backlog and milestones tracked in `docs/governance/delivery_plan.md`).
+3. **Data Storage on Free Tier (ADR-003):** Bundled read-only SQLite snapshot (`data/api_snapshot.db`) refreshed via `scripts/sync_upstream.py` and GitHub Actions.
+4. **Primary BI Consumers (ADR-004):** Both Power BI Web Connector and Excel Power Query (`From Web`) using parameterized `X-API-Key` headers, plus a verified Python `httpx` client.
 
 ## 5. Target Interview Story
 > *"I exposed validated financial data through a secured, deployed API and ran the delivery like a small program, with a RAID log and status reporting."*
