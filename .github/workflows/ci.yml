@@ -25,7 +25,7 @@ jobs:
         run: pip install -r requirements.txt
 
       - name: Run unit, security hygiene, and OpenAPI contract tests
-        run: pytest -v
+        run: python -m pytest -v
 
   container-smoke-and-deploy:
     needs: test-and-contract

@@ -37,7 +37,7 @@ jobs:
           echo "Quarter payload: ${{ github.event.client_payload.quarter || github.event.inputs.quarter || 'scheduled' }}"
 
       - name: Verify snapshot DB integrity and contract tests
-        run: pytest -v
+        run: python -m pytest -v
 
       - name: Trigger Render redeploy if hook secret is set
         env:
