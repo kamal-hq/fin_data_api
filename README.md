@@ -2,6 +2,12 @@
 
 [![CI & Deploy Hook](https://img.shields.io/badge/CI-pytest%20%2B%20Docker%20smoke-blue)](#7-verification--measured-results)
 [![License: Public Portfolio](https://img.shields.io/badge/scope-read--only%20GET%20v1-green)](#3-api-endpoints--contract)
+[![Status: Live](https://img.shields.io/badge/Render-live%20%2Fdocs-brightgreen)](https://fin-data-api.onrender.com/docs)
+
+> **Live Deployment (RAG Status: GREEN):** Deployed on Render Free Tier via [render.yaml](render.yaml) with SHA-256 `API_KEY_HASHES` and GitHub Actions `RENDER_DEPLOY_HOOK_URL` wired; both CI jobs (`test-and-contract` 20/20 + `container-smoke-and-deploy`) are green.
+> - **Base URL:** `https://fin-data-api.onrender.com`
+> - **Interactive Swagger UI:** [https://fin-data-api.onrender.com/docs](https://fin-data-api.onrender.com/docs)
+> - **Governance Status Report:** [docs/governance/status_report.md](docs/governance/status_report.md) (`GREEN`)
 
 ## 1. Business Problem & Solution
 Finance, research, and BI teams routinely email static CSV and Excel exports of institutional holdings and financial ratios across desks. Within days, copied spreadsheets drift out of sync across versions and manual formulas.
@@ -100,9 +106,9 @@ $env:API_KEY_HASHES = "<PASTE_SHA256_HASH>"
 uvicorn app.main:app --host 127.0.0.1 --port 8000
 ```
 
-- **Interactive OpenAPI Docs:** `http://127.0.0.1:8000/docs`
+- **Interactive OpenAPI Docs:** Live at [https://fin-data-api.onrender.com/docs](https://fin-data-api.onrender.com/docs) (local dev: `http://127.0.0.1:8000/docs`)
 - **Power BI & Excel Power Query Guide:** [powerbi_and_excel_guide.md](docs/consumers/powerbi_and_excel_guide.md) (shared M scripts: [power_query_financials.pq](docs/consumers/power_query_financials.pq), [power_query_signals.pq](docs/consumers/power_query_signals.pq))
-- **Render Deployment:** Push repo to GitHub -> New Blueprint on Render (`render.yaml`) -> set secret `API_KEY_HASHES` in Render -> optionally add `RENDER_DEPLOY_HOOK_URL` to GitHub Secrets for auto-deploy on merge and `sec_13f_new_quarter` dispatch.
+- **Render Deployment (Live):** Deployed on Render Free Tier via [render.yaml](render.yaml) with SHA-256 `API_KEY_HASHES` and `RENDER_DEPLOY_HOOK_URL` configured in GitHub Secrets for auto-deploy on merge and `sec_13f_new_quarter` dispatch.
 
 ---
 
@@ -111,15 +117,23 @@ All verification checks below were executed cleanly against the built repository
 
 | Check | Measured Result | Details |
 | --- | --- | --- |
+| GitHub Actions CI & Docker Smoke | **GREEN** (`test-and-contract` + `container-smoke-and-deploy`) | `20/20` tests pass + Docker build + `/health` `200` + unauthenticated `/v1/funds` `401` ([ci.yml](.github/workflows/ci.yml)). |
 | Automated Test Suite (`pytest -v`) | **20 / 20 PASS (`1.52s`)** | Auth `401`/`403`/fail-closed, filtering, pagination, `KDP` reconciliation, `404`/`422`/`405`, `429` rate limit, CORS, `?mode=ro` write block, zero-secret logs, OpenAPI contract validation. |
 | Upstream Sync Reconciliation | **`$0.00` revenue delta** | `5` companies, `5` peer summaries, `115` quarterly rows synced from `fin_report.db` (`$1,108,643,298,000.00` cumulative revenue across rows); `14` fund-quarters & `12` convergence signals loaded into `116.0 KB` `data/api_snapshot.db`. |
+| Live Swagger Auth Verification | **`401` unauth / `200` with `X-API-Key`** | Verified live on `https://fin-data-api.onrender.com/docs`: `GET /v1/financials/KO` returned `401` unauthenticated and `200` authenticated (`data_source: synced_live_project2`). |
+| Live Render Warm Cloud Load Test (`2026-12-20T16:13:24Z`, `50` req, conc `5`, `6.618s`) | **7.6 req/s (`p50=448.26 ms`, `p95=1,239.42 ms`)** | `50/50` HTTP `200` (`0` errors, `0` `429`s; `min=304.53 ms`, `p99/max=2,347.23 ms`) against `https://fin-data-api.onrender.com` ([load_test_report.md](docs/load_test_report.md)). |
+| Live Render Cold-Start Latency (`2026-12-20T16:45Z`, `~17 min` idle) | **`25.57 s` (`25.566 s`)** | `GET https://fin-data-api.onrender.com/health` after free-tier spin-down ([load_test_report.md](docs/load_test_report.md)). |
 | Local Concurrent Load Benchmark (`200` req, conc `10`) | **82.9 req/s (`p50=103.73 ms`, `p95=229.73 ms`)** | `200/200` HTTP 200 responses (`min=35.6 ms`, `p99=246.29 ms`, `max=254.34 ms`) against local single-worker Uvicorn ([load_test_report.md](docs/load_test_report.md)). |
-| Live Consumer Demo (`client_demo.py --spawn-local`) | **PASS (`exit 0`)** | Verified `GET /health`, `401` unauthenticated rejection, and live payloads across `/v1/funds`, `/v1/signals`, and `/v1/financials/KO` (`2026-Q3`). |
+| Live BI Consumer (Power BI Desktop) | **PASS** | [power_query_financials.pq](docs/consumers/power_query_financials.pq) loaded live `KO` quarterly rows from `https://fin-data-api.onrender.com` into Power BI Desktop (preview below). |
+| Local Consumer Demo (`client_demo.py --spawn-local`) | **PASS (`exit 0`)** | Verified `GET /health`, `401` unauthenticated rejection, and live payloads across `/v1/funds`, `/v1/signals`, and `/v1/financials/KO` (`2026-Q3`). |
 | P5 New-Quarter Dispatch (`notify_new_quarter.py --dry-run`) | **PASS (`exit 0`)** | Validated `sec_13f_new_quarter` GitHub `repository_dispatch` JSON envelope. |
+
+### Live Power BI Desktop Consumer Preview
+![Power BI Desktop live query preview](docs/consumers/powerbi_live_preview.png)
 
 ---
 
-## 8. Honest Limitations & Pending Cloud Steps
-- **Live Render URL & Cold-Start Latency:** Not yet measured end-to-end because the repository has not yet been pushed to GitHub / linked to a Render account. On Render's Free Tier (512 MB RAM, 0.1 CPU, 15-min inactivity spin-down), expect a **~50–60s cold start** on the first request after idle; both Power Query scripts configure a 90s HTTP timeout for this reason.
+## 8. Honest Limitations
+- **Free-Tier Cold Starts:** Render Free Tier (512 MB RAM, 0.1 CPU) spins down after 15 minutes of inactivity. Measured post-idle cold-start latency on `GET https://fin-data-api.onrender.com/health` (`2026-12-20T16:45Z`, after `~17 min` idle) was **`25.57 s` (`25.566 s`)**; both Power Query scripts configure a `90s` HTTP timeout for headroom ([load_test_report.md](docs/load_test_report.md)).
 - **13F Dataset Provenance:** While `/v1/financials/{ticker}` serves live synced Project 2 figures (`KO`, `PEP`, `MDLZ`, `KDP`, `MNST`), `/v1/funds` and `/v1/signals` ship with `data/seed_13f_contract.json` (`is_contract_fixture: true`) because Projects 1 & 5 reside in separate local repositories. Running `python scripts/sync_upstream.py --p1-json <export.json>` swaps in live 13F exports with zero API code changes.
-- **Local Docker CLI:** Docker Desktop is not installed on the development laptop; Docker image build + container smoke checks are configured in [ci.yml](.github/workflows/ci.yml) to run on GitHub Actions Linux runners.
+- **Local Docker CLI:** Docker Desktop is not installed on the development laptop; Docker image build + container smoke checks run on GitHub Actions Linux runners ([ci.yml](.github/workflows/ci.yml)).
