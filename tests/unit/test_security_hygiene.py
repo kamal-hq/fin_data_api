@@ -176,3 +176,57 @@ def test_github_token_not_in_app_or_render_and_no_raw_keys_committed() -> None:
             if file_path.is_file() and file_path.suffix in {".py", ".md", ".pq", ".yaml", ".yml"}:
                 content = file_path.read_text(encoding="utf-8")
                 assert not secret_pattern.search(content), f"Potential raw API key in {file_path}"
+
+
+def test_empty_cors_env_var_disables_all_origins_not_defaults(monkeypatch) -> None:
+    monkeypatch.setenv("CORS_ALLOWED_ORIGINS", "")
+    monkeypatch.setenv("API_KEY_HASHES", hash_api_key(TEST_API_KEY))
+    settings = Settings.from_env()
+    assert settings.cors_allowed_origins == ()
+
+    app = create_app(settings)
+    with TestClient(app) as tc:
+        for origin in ("http://localhost:3000", "http://localhost:5173"):
+            get_resp = tc.get("/health", headers={"Origin": origin})
+            assert get_resp.status_code == 200
+            assert "access-control-allow-origin" not in get_resp.headers
+
+            preflight = tc.options(
+                "/v1/funds",
+                headers={
+                    "Origin": origin,
+                    "Access-Control-Request-Method": "GET",
+                    "Access-Control-Request-Headers": "X-API-Key",
+                },
+            )
+            assert "access-control-allow-origin" not in preflight.headers
+
+
+def test_render_yaml_has_empty_cors_and_unmodified_env_names() -> None:
+    text = (REPO_ROOT / "render.yaml").read_text(encoding="utf-8")
+    keys = re.findall(r"-\s+key:\s*([A-Z0-9_]+)", text)
+    assert set(keys) == {
+        "APP_ENV",
+        "API_KEY_HASHES",
+        "RATE_LIMIT_REQUESTS",
+        "RATE_LIMIT_WINDOW_SECONDS",
+        "CORS_ALLOWED_ORIGINS",
+    }
+    assert re.search(r'-\s+key:\s*CORS_ALLOWED_ORIGINS\s*\r?\n\s*value:\s*""', text) is not None
+    assert "localhost" not in text
+
+
+def test_verify_env_never_prints_raw_key(monkeypatch, capsys) -> None:
+    import sys
+    from scripts import generate_api_key
+
+    secret_val = "fda_SyntheticHighEntropyKeyValueForUnitTestOnly123456"
+    monkeypatch.setenv("TEST_KEY_CHECK_VAR", secret_val)
+    monkeypatch.setattr(sys, "argv", ["generate_api_key.py", "--verify-env", "TEST_KEY_CHECK_VAR"])
+    rc = generate_api_key.main()
+    captured = capsys.readouterr()
+    assert rc == 0
+    assert secret_val not in captured.out
+    assert secret_val not in captured.err
+    assert "Meets policy: True" in captured.out
+    assert "SHA256 prefix" in captured.out

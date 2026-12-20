@@ -9,6 +9,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import math
+import os
 import secrets
 import sys
 
@@ -57,6 +58,21 @@ def build_rotated_hashes(old_hashes_csv: str, new_hash: str) -> str:
     return ",".join(entries)
 
 
+def check_key_strength(candidate: str) -> dict[str, object]:
+    """Evaluate key length and entropy without returning or printing the raw key."""
+    cleaned = candidate.strip()
+    entropy = estimate_entropy_bits(cleaned)
+    ok = len(cleaned) >= MIN_KEY_LENGTH and entropy >= MIN_ENTROPY_BITS
+    return {
+        "length": len(cleaned),
+        "min_length": MIN_KEY_LENGTH,
+        "entropy_bits": round(entropy, 1),
+        "min_entropy_bits": MIN_ENTROPY_BITS,
+        "meets_policy": ok,
+        "sha256_prefix": hash_api_key(cleaned)[:8] if cleaned else "",
+    }
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description="Generate or rotate SHA-256 hashed API keys.")
     parser.add_argument(
@@ -69,17 +85,34 @@ def main() -> int:
         default="",
         help="Check whether a candidate raw key satisfies length/entropy policy and print only its SHA-256 hash.",
     )
+    parser.add_argument(
+        "--verify-env",
+        default="",
+        help="Read candidate raw key from the named environment variable without printing it or passing it in argv.",
+    )
     args = parser.parse_args()
 
+    if args.verify_env:
+        env_name = args.verify_env.strip()
+        candidate = os.environ.get(env_name, "")
+        if not candidate.strip():
+            print(f"Environment variable '{env_name}' is not set or empty.", file=sys.stderr)
+            return 1
+        report = check_key_strength(candidate)
+        print(f"Source env var: {env_name}")
+        print(f"Length: {report['length']} chars (min {report['min_length']})")
+        print(f"Estimated entropy upper bound: {report['entropy_bits']} bits (min {report['min_entropy_bits']:.0f})")
+        print(f"Meets policy: {report['meets_policy']}")
+        print(f"SHA256 prefix (safe ID only): {report['sha256_prefix']}")
+        return 0 if report["meets_policy"] else 1
+
     if args.verify_key:
-        candidate = args.verify_key.strip()
-        entropy = estimate_entropy_bits(candidate)
-        ok = len(candidate) >= MIN_KEY_LENGTH and entropy >= MIN_ENTROPY_BITS
-        print(f"Length: {len(candidate)} chars (min {MIN_KEY_LENGTH})")
-        print(f"Estimated entropy upper bound: {entropy:.1f} bits (min {MIN_ENTROPY_BITS:.0f})")
-        print(f"Meets policy: {ok}")
-        print(f"SHA256_HASH: {hash_api_key(candidate)}")
-        return 0 if ok else 1
+        report = check_key_strength(args.verify_key)
+        print(f"Length: {report['length']} chars (min {report['min_length']})")
+        print(f"Estimated entropy upper bound: {report['entropy_bits']} bits (min {report['min_entropy_bits']:.0f})")
+        print(f"Meets policy: {report['meets_policy']}")
+        print(f"SHA256_HASH: {hash_api_key(args.verify_key.strip())}")
+        return 0 if report["meets_policy"] else 1
 
     raw_key, digest, entropy_bits = generate_key_pair()
     print(f"Generated CSPRNG key ({len(raw_key)} chars, {entropy_bits:.0f} bits random entropy).")

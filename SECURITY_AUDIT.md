@@ -3,11 +3,11 @@
 - **Audit Date:** 2026-12-20
 - **Repository:** `fin_data_api` (branch: `security-compliance-audit`, base `main`: `0694b64`)
 - **Contact:** Muhammad Kamal (`muhammad.kamal.hq@gmail.com`)
-- **Overall Risk Rating:** **LOW** (after hardening applied on this branch; live `render.yaml` CORS tightening awaits explicit approval)
+- **Overall Risk Rating:** **LOW** (all approved hardening fixes applied on this branch, including `render.yaml` CORS lockdown)
 
 ## 1. Executive Summary — Top 5 Actions You Must Do Now
-1. **Review & merge `security-compliance-audit` → `main`:** Brings hardened rate limiting (Render proxy-safe IP extraction, verified `key_id` buckets, failed-auth throttling), HSTS/Permissions-Policy headers, offset cap, safe error handlers, SHA-pinned CI actions, `.env.example`, and compliance docs live.
-2. **Approve CORS decision (`render.yaml`, `NEEDS APPROVAL`):** Currently **no browser frontend** calls this API (only Power BI Desktop, Excel Power Query, `curl`, Python `httpx`, and Swagger `/docs` same-origin). Recommend removing `localhost` origins from `render.yaml` (`CORS_ALLOWED_ORIGINS: ""` on production) — NOT edited here because Render auto-deploys from `main`.
+1. **Review & merge `security-compliance-audit` → `main`:** Brings hardened rate limiting (Render proxy-safe IP extraction, verified `key_id` buckets, failed-auth throttling), HSTS/Permissions-Policy headers, offset cap, safe error handlers, empty production `CORS_ALLOWED_ORIGINS` in `render.yaml`, SHA-pinned CI actions, `.env.example`, and compliance docs live.
+2. **After Render auto-deploys `main`, run `scripts/verify_live.py`:** Confirms live `/health`, auth rejection, authenticated `200`, spoof-resistant `429` rate limit, and blocked CORS preflight.
 3. **Verify `GITHUB_TOKEN` is NOT set on Render:** Confirmed absent from `app/` and `render.yaml` (used exclusively by CLI `scripts/notify_new_quarter.py`). Confirm once inside the Render dashboard Env tab.
 4. **Rotate keys periodically using the enhanced CLI:** `python scripts/generate_api_key.py --rotate-existing "$OLD_API_KEY_HASH"` produces zero-downtime comma-separated `API_KEY_HASHES`.
 5. **Confirm 13F fixture label meets portfolio needs:** `/v1/funds` and `/v1/signals` are explicitly labeled as **sample contract fixtures, not real holdings**, across `/docs`, `README.md`, and `docs/compliance/`.
@@ -33,7 +33,7 @@
 | `API-SEC-05` | Low | `app/routers/*.py` | `offset` had no upper bound (`ge=0` only). | **Fixed** | `test_offset_upper_bound_rejected` (`offset=10001` → `422`) |
 | `API-SEC-06` | Low | `.github/workflows/*.yml` | Actions pinned to mutable major tags (`@v4`, `@v5`) instead of commit SHAs. | **Fixed** | Inspect `.github/workflows/ci.yml` & `refresh_data.yml` |
 | `API-SEC-07` | Low | `scripts/sync_upstream.py:222` | Dynamic table/column interpolation lacked explicit allowlist assertion. | **Fixed** | `ALLOWED_SRC_TABLES`, `ALLOWED_DST_TABLES`, `ALLOWED_SYNC_COLUMNS` |
-| `API-SEC-08` | Low | `render.yaml:18` | `CORS_ALLOWED_ORIGINS` lists `localhost:3000,localhost:8000` in production even though **zero browser apps** call this API. | **Needs approval** | Untouched (`render.yaml` triggers Render auto-deploy on `main`). Approve setting `CORS_ALLOWED_ORIGINS: ""` in Render dashboard or `render.yaml`. |
+| `API-SEC-08` | Low | `render.yaml:18` | `CORS_ALLOWED_ORIGINS` listed `localhost:3000,localhost:8000` in production even though **zero browser apps** call this API. | **Fixed** | Approved by owner: `render.yaml` updated to `CORS_ALLOWED_ORIGINS: ""` (zero env vars renamed); verified by `test_empty_cors_env_var_disables_all_origins_not_defaults` and `test_render_yaml_has_empty_cors_and_unmodified_env_names`. |
 | `API-SEC-09` | Info | `app/main.py` (`/docs`) | Keep `/docs` **public**? | **Documented (No change)** | Yes — Swagger UI is the public portfolio demo; it exposes schema only and `/v1/*` fails closed (`401`/`403`) without a valid key. |
 | `API-SEC-10` | Info | `scripts/notify_new_quarter.py` | Confirm `GITHUB_TOKEN` scope & absence from Render/app. | **Fixed (Test added)** | `test_github_token_not_in_app_or_render_and_no_raw_keys_committed` |
 
@@ -53,7 +53,6 @@
 Not applicable — `data/api_snapshot.db` is owned solely by `fin_data_api`.
 
 ## 7. Items Deliberately Not Changed (Risk to Existing Behavior)
-- **`render.yaml`:** Untouched because Render auto-deploys from `main`. CORS tightening is documented as `NEEDS APPROVAL` (`API-SEC-08`); `app/config.py` now cleanly supports `CORS_ALLOWED_ORIGINS=""` via env override whenever approved.
 - **Public `/docs` route:** Left public intentionally as the live portfolio OpenAPI UI while `/v1/*` stays strictly authenticated (`API-SEC-09`).
 - **CSP header on API:** Deliberately not added globally because FastAPI's built-in Swagger `/docs` and `/redoc` load CDN scripts/styles and an uncalibrated CSP would break `/docs`; JSON API responses already carry `nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: no-referrer`, `Permissions-Policy`, `Cache-Control: no-store`, and `HSTS`.
 
