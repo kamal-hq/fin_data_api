@@ -24,10 +24,11 @@ def _parse_api_key_hashes(raw: str | None) -> frozenset[str]:
 
 
 def _parse_cors_origins(raw: str | None) -> tuple[str, ...]:
-    if not raw:
+    # Unset (None) keeps local dev defaults; explicitly empty string ("") disables all cross-origin access.
+    if raw is None:
         return DEFAULT_CORS_ORIGINS
     origins = [item.strip() for item in raw.split(",") if item.strip()]
-    return tuple(origins) if origins else DEFAULT_CORS_ORIGINS
+    return tuple(origins)
 
 
 @dataclass(frozen=True)
@@ -38,6 +39,9 @@ class Settings:
     api_key_hashes: frozenset[str] = frozenset()
     rate_limit_requests: int = 60
     rate_limit_window_seconds: int = 60
+    auth_fail_rate_limit_requests: int = 10
+    rate_limit_max_buckets: int = 10_000
+    trusted_proxy_hops: int = 1
     cors_allowed_origins: tuple[str, ...] = DEFAULT_CORS_ORIGINS
     app_env: str = "development"
     app_version: str = "1.0.0"
@@ -51,6 +55,9 @@ class Settings:
             api_key_hashes=_parse_api_key_hashes(os.getenv("API_KEY_HASHES")),
             rate_limit_requests=max(1, int(os.getenv("RATE_LIMIT_REQUESTS", "60"))),
             rate_limit_window_seconds=max(1, int(os.getenv("RATE_LIMIT_WINDOW_SECONDS", "60"))),
+            auth_fail_rate_limit_requests=max(1, int(os.getenv("AUTH_FAIL_RATE_LIMIT_REQUESTS", "10"))),
+            rate_limit_max_buckets=max(100, int(os.getenv("RATE_LIMIT_MAX_BUCKETS", "10000"))),
+            trusted_proxy_hops=max(1, int(os.getenv("TRUSTED_PROXY_HOPS", "1"))),
             cors_allowed_origins=_parse_cors_origins(os.getenv("CORS_ALLOWED_ORIGINS")),
             app_env=os.getenv("APP_ENV", "development"),
             app_version="1.0.0",

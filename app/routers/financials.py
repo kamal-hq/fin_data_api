@@ -43,7 +43,7 @@ def get_financials(
         description="Inclusive upper period bound (e.g. 2026-Q3).",
     ),
     limit: int = Query(default=24, ge=1, le=100),
-    offset: int = Query(default=0, ge=0),
+    offset: int = Query(default=0, ge=0, le=10000),
 ) -> FinancialsResponse:
     settings = request.app.state.settings
     with get_db_connection(settings.db_path) as conn:

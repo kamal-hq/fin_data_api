@@ -87,6 +87,7 @@ All `/v1/*` routes are strictly **read-only `GET`** and require an `X-API-Key` h
 - [1-Page RAG Status Report](docs/governance/status_report.md)
 - [Lessons Learned](docs/governance/lessons_learned.md)
 - [Walkthrough & Interview Kit](docs/walkthrough_and_interview_kit.md)
+- **Compliance Docs:** [Privacy Policy](docs/compliance/privacy_policy.md) · [Terms of Service](docs/compliance/terms_of_service.md) · [Licenses & Attribution](docs/compliance/licenses_and_attribution.md) · [Security Audit Report](SECURITY_AUDIT.md)
 
 ---
 

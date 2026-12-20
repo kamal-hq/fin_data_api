@@ -14,6 +14,7 @@ env/
 # Secrets & local configuration (NEVER commit)
 .env
 .env.*
+!.env.example
 *.pem
 *.key
 secrets/

@@ -211,6 +211,11 @@ def _create_schema(conn: sqlite3.Connection) -> None:
     )
 
 
+ALLOWED_SRC_TABLES = frozenset({"dim_company", "mart_peer_comparison", "mart_quarterly_financials"})
+ALLOWED_DST_TABLES = frozenset({"api_companies", "api_peer_summary", "api_financials"})
+ALLOWED_SYNC_COLUMNS = frozenset(COMPANY_COLS + PEER_COLS + FINANCIAL_COLS)
+
+
 def _copy_table(
     src: sqlite3.Connection,
     dst: sqlite3.Connection,
@@ -218,6 +223,13 @@ def _copy_table(
     dst_table: str,
     cols: list[str],
 ) -> list[tuple[Any, ...]]:
+    if src_table not in ALLOWED_SRC_TABLES:
+        raise ValueError(f"Disallowed source table: {src_table!r}")
+    if dst_table not in ALLOWED_DST_TABLES:
+        raise ValueError(f"Disallowed destination table: {dst_table!r}")
+    for col in cols:
+        if col not in ALLOWED_SYNC_COLUMNS:
+            raise ValueError(f"Disallowed column identifier: {col!r}")
     col_sql = ", ".join(cols)
     rows = src.execute(f"SELECT {col_sql} FROM {src_table}").fetchall()
     placeholders = ", ".join(["?"] * len(cols))
