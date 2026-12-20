@@ -48,7 +48,7 @@ def list_signals(
     ),
     sort_dir: Literal["desc", "asc"] = Query(default="desc"),
     limit: int = Query(default=20, ge=1, le=100),
-    offset: int = Query(default=0, ge=0),
+    offset: int = Query(default=0, ge=0, le=10000),
 ) -> SignalsResponse:
     settings = request.app.state.settings
     with get_db_connection(settings.db_path) as conn:
