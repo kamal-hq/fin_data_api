@@ -1,4 +1,4 @@
-"""Structured JSON request logging with zero-secret hygiene."""
+"""Structured JSON request logging and security response headers (zero-secret hygiene)."""
 
 from __future__ import annotations
 
@@ -10,6 +10,8 @@ from datetime import datetime, timezone
 
 from fastapi import Request, Response
 from starlette.middleware.base import BaseHTTPMiddleware
+
+from app.rate_limit import extract_client_ip
 
 
 LOGGER = logging.getLogger("fin_data_api.access")
@@ -50,11 +52,8 @@ class StructuredLoggingMiddleware(BaseHTTPMiddleware):
         response = await call_next(request)
         duration_ms = (time.perf_counter() - start) * 1000.0
 
-        forwarded_for = request.headers.get("x-forwarded-for")
-        if forwarded_for:
-            client_ip = forwarded_for.split(",")[0].strip()
-        else:
-            client_ip = request.client.host if request.client else "unknown"
+        settings = request.app.state.settings
+        client_ip = extract_client_ip(request, trusted_proxy_hops=settings.trusted_proxy_hops)
 
         key_id = getattr(request.state, "key_id", None)
         LOGGER.info(
@@ -74,4 +73,8 @@ class StructuredLoggingMiddleware(BaseHTTPMiddleware):
         response.headers["X-Frame-Options"] = "DENY"
         response.headers["Referrer-Policy"] = "no-referrer"
         response.headers["Cache-Control"] = "no-store"
+        response.headers["Permissions-Policy"] = "geolocation=(), microphone=(), camera=()"
+        forwarded_proto = request.headers.get("x-forwarded-proto", "").lower()
+        if settings.app_env == "production" or forwarded_proto == "https" or request.url.scheme == "https":
+            response.headers["Strict-Transport-Security"] = "max-age=31536000; includeSubDomains"
         return response

@@ -4,13 +4,17 @@ from __future__ import annotations
 
 import logging
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 
 from app.config import Settings
 from app.logging_utils import StructuredLoggingMiddleware
 from app.rate_limit import RateLimitMiddleware, SlidingWindowRateLimiter
 from app.routers import financials, funds, health, signals
+
+
+LOGGER = logging.getLogger("fin_data_api.errors")
 
 
 def _configure_logging() -> None:
@@ -30,8 +34,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     application = FastAPI(
         title="Financial Data API (fin_data_api)",
         description=(
-            "Secured, strictly read-only REST API serving reconciled institutional 13F fund "
-            "summaries, Smart Money Convergence signals, and SEC XBRL company financials & TTM ratios."
+            "Secured, strictly read-only REST API serving reconciled SEC XBRL company financials & "
+            "TTM ratios (`synced_live_project2`) plus **sample** 13F institutional fund & convergence "
+            "signal contract fixtures (not real holdings). Informational use only — not investment advice. "
+            "Compliance docs: `docs/compliance/privacy_policy.md`, `docs/compliance/terms_of_service.md`, "
+            "`docs/compliance/licenses_and_attribution.md`."
         ),
         version=resolved_settings.app_version,
         docs_url="/docs",
@@ -43,7 +50,29 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     application.state.rate_limiter = SlidingWindowRateLimiter(
         limit=resolved_settings.rate_limit_requests,
         window_seconds=resolved_settings.rate_limit_window_seconds,
+        max_buckets=resolved_settings.rate_limit_max_buckets,
     )
+    application.state.auth_fail_limiter = SlidingWindowRateLimiter(
+        limit=resolved_settings.auth_fail_rate_limit_requests,
+        window_seconds=resolved_settings.rate_limit_window_seconds,
+        max_buckets=resolved_settings.rate_limit_max_buckets,
+    )
+
+    @application.exception_handler(FileNotFoundError)
+    async def _db_unavailable_handler(request: Request, exc: FileNotFoundError) -> JSONResponse:
+        LOGGER.error("Snapshot database unavailable for %s (%s)", request.url.path, type(exc).__name__)
+        return JSONResponse(
+            status_code=503,
+            content={"detail": "Service data snapshot temporarily unavailable."},
+        )
+
+    @application.exception_handler(Exception)
+    async def _unhandled_exception_handler(request: Request, exc: Exception) -> JSONResponse:
+        LOGGER.error("Unhandled error on %s (%s)", request.url.path, type(exc).__name__)
+        return JSONResponse(
+            status_code=500,
+            content={"detail": "Internal server error."},
+        )
 
     # Order matters: outermost runs first -> CORS -> StructuredLogging -> RateLimit -> Router
     application.add_middleware(RateLimitMiddleware)

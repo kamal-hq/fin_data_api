@@ -17,6 +17,21 @@ def hash_api_key(raw_key: str) -> str:
     return hashlib.sha256(raw_key.encode("utf-8")).hexdigest()
 
 
+def verify_api_key_hash(raw_key: str | None, configured_hashes: frozenset[str]) -> str | None:
+    """Return verified 8-char key_id hash prefix on constant-time match, else None (fail-closed)."""
+    if not raw_key or not raw_key.strip():
+        return None
+    candidate_hash = hash_api_key(raw_key.strip())
+
+    # Always iterate every configured hash without short-circuiting.
+    matched = False
+    for valid_hash in configured_hashes:
+        is_same = hmac.compare_digest(candidate_hash, valid_hash)
+        matched = matched or is_same
+
+    return candidate_hash[:8] if matched else None
+
+
 def require_api_key(
     request: Request,
     api_key: str | None = Security(api_key_header),
@@ -28,21 +43,13 @@ def require_api_key(
             detail="Missing X-API-Key header.",
         )
 
-    candidate_hash = hash_api_key(api_key.strip())
     configured_hashes: frozenset[str] = request.app.state.settings.api_key_hashes
-
-    # Always iterate every configured hash in constant time (fail closed when empty).
-    matched = False
-    for valid_hash in configured_hashes:
-        is_same = hmac.compare_digest(candidate_hash, valid_hash)
-        matched = matched or is_same
-
-    if not matched:
+    key_id = verify_api_key_hash(api_key, configured_hashes)
+    if key_id is None:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Invalid API key.",
         )
 
-    key_id = candidate_hash[:8]
     request.state.key_id = key_id
     return key_id
