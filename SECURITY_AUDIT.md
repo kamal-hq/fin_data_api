@@ -9,7 +9,7 @@
 1. **Review & merge `security-compliance-audit` → `main`:** Brings hardened rate limiting (Render proxy-safe IP extraction, verified `key_id` buckets, failed-auth throttling), HSTS/Permissions-Policy headers, offset cap, safe error handlers, SHA-pinned CI actions, `.env.example`, and compliance docs live.
 2. **Approve CORS decision (`render.yaml`, `NEEDS APPROVAL`):** Currently **no browser frontend** calls this API (only Power BI Desktop, Excel Power Query, `curl`, Python `httpx`, and Swagger `/docs` same-origin). Recommend removing `localhost` origins from `render.yaml` (`CORS_ALLOWED_ORIGINS: ""` on production) — NOT edited here because Render auto-deploys from `main`.
 3. **Verify `GITHUB_TOKEN` is NOT set on Render:** Confirmed absent from `app/` and `render.yaml` (used exclusively by CLI `scripts/notify_new_quarter.py`). Confirm once inside the Render dashboard Env tab.
-4. **Rotate keys periodically using the enhanced CLI:** `python scripts/generate_api_key.py --rotate-existing <existing_sha256>` produces zero-downtime comma-separated `API_KEY_HASHES`.
+4. **Rotate keys periodically using the enhanced CLI:** `python scripts/generate_api_key.py --rotate-existing "$OLD_API_KEY_HASH"` produces zero-downtime comma-separated `API_KEY_HASHES`.
 5. **Confirm 13F fixture label meets portfolio needs:** `/v1/funds` and `/v1/signals` are explicitly labeled as **sample contract fixtures, not real holdings**, across `/docs`, `README.md`, and `docs/compliance/`.
 
 ## 2. Feature Map & Audit Phases
