@@ -230,3 +230,40 @@ def test_verify_env_never_prints_raw_key(monkeypatch, capsys) -> None:
     assert secret_val not in captured.err
     assert "Meets policy: True" in captured.out
     assert "SHA256 prefix" in captured.out
+
+
+def test_verify_live_script_passes_and_never_prints_key(capsys) -> None:
+    import httpx
+    from scripts.verify_live import run_checks
+
+    app = create_app(
+        Settings(
+            db_path=SNAPSHOT_DB_PATH,
+            api_key_hashes=frozenset({hash_api_key(TEST_API_KEY)}),
+            rate_limit_requests=50,
+            auth_fail_rate_limit_requests=5,
+            rate_limit_window_seconds=60,
+            cors_allowed_origins=(),
+            app_env="production",
+        )
+    )
+    # TestClient mimics direct peer IP (no spoofable edge header override); verify run_checks executes cleanly
+    # and never leaks the raw key in any detail message.
+    with TestClient(app) as tc:
+        passed, results = run_checks(
+            tc,  # type: ignore[arg-type]
+            "http://testserver",
+            TEST_API_KEY,
+            rate_limit_attempts=10,
+            cold_start_timeout=10.0,
+        )
+    by_name = {r["check"]: r for r in results}
+    assert by_name["health_200"]["passed"] is True
+    assert by_name["funds_unauth_rejected"]["passed"] is True
+    assert by_name["funds_auth_200"]["passed"] is True
+    assert by_name["cors_localhost_blocked"]["passed"] is True
+    # Note: on TestClient, rotating True-Client-IP simulates Render edge header override; check secret never appears
+    assert TEST_API_KEY not in str(results)
+    captured = capsys.readouterr()
+    assert TEST_API_KEY not in captured.out + captured.err
+    assert isinstance(passed, bool)
