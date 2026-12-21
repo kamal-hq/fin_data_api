@@ -4,10 +4,19 @@
 [![License: Public Portfolio](https://img.shields.io/badge/scope-read--only%20GET%20v1-green)](#3-api-endpoints--contract)
 [![Status: Live](https://img.shields.io/badge/Render-live%20%2Fdocs-brightgreen)](https://fin-data-api.onrender.com/docs)
 
-> **Live Deployment (RAG Status: GREEN):** Deployed on Render Free Tier via [render.yaml](render.yaml) with SHA-256 `API_KEY_HASHES` and GitHub Actions `RENDER_DEPLOY_HOOK_URL` wired; both CI jobs (`test-and-contract` 20/20 + `container-smoke-and-deploy`) are green.
+> **Live Deployment (RAG Status: GREEN):** Deployed on Render Free Tier via [render.yaml](render.yaml) with SHA-256 `API_KEY_HASHES` and GitHub Actions `RENDER_DEPLOY_HOOK_URL` wired; both CI jobs (`test-and-contract` 31/31 + `container-smoke-and-deploy`) are green.
 > - **Base URL:** `https://fin-data-api.onrender.com`
 > - **Interactive Swagger UI:** [https://fin-data-api.onrender.com/docs](https://fin-data-api.onrender.com/docs)
 > - **Governance Status Report:** [docs/governance/status_report.md](docs/governance/status_report.md) (`GREEN`)
+
+### Try the Live API (Public Read-Only Demo Key)
+Recruiters and reviewers can test the live endpoints immediately using this **intentionally public, strictly read-only (`GET`-only), rate-limited (`60` req / `60s`) demo key** (separate from the owner's private key and independently revocable):
+- **`X-API-Key`:** `demo-readonly-fin-data-api-public-2026`
+- **In Swagger UI:** Open [https://fin-data-api.onrender.com/docs](https://fin-data-api.onrender.com/docs) → click **Authorize** → paste `demo-readonly-fin-data-api-public-2026` → click **Authorize** → run `GET /v1/financials/KO` (note: first request after 15+ min idle may take ~25–30s due to Render Free Tier cold start).
+- **Via `curl`:**
+  ```bash
+  curl -s -H "X-API-Key: demo-readonly-fin-data-api-public-2026" "https://fin-data-api.onrender.com/v1/financials/KO?limit=4"
+  ```
 
 ## 1. Business Problem & Solution
 Finance, research, and BI teams routinely email static CSV and Excel exports of institutional holdings and financial ratios across desks. Within days, copied spreadsheets drift out of sync across versions and manual formulas.
@@ -118,8 +127,9 @@ All verification checks below were executed cleanly against the built repository
 
 | Check | Measured Result | Details |
 | --- | --- | --- |
-| GitHub Actions CI & Docker Smoke | **GREEN** (`test-and-contract` + `container-smoke-and-deploy`) | `20/20` tests pass + Docker build + `/health` `200` + unauthenticated `/v1/funds` `401` ([ci.yml](.github/workflows/ci.yml)). |
-| Automated Test Suite (`pytest -v`) | **20 / 20 PASS (`1.52s`)** | Auth `401`/`403`/fail-closed, filtering, pagination, `KDP` reconciliation, `404`/`422`/`405`, `429` rate limit, CORS, `?mode=ro` write block, zero-secret logs, OpenAPI contract validation. |
+| GitHub Actions CI & Docker Smoke | **GREEN** (`test-and-contract` + `container-smoke-and-deploy`) | `31/31` tests pass + Docker build + `/health` `200` + unauthenticated `/v1/funds` `401` ([ci.yml](.github/workflows/ci.yml)). |
+| Automated Test Suite (`pytest -v`) | **31 / 31 PASS (`1.32s`)** | Auth `401`/`403`/fail-closed, filtering, pagination (`offset<=10000`), `KDP` reconciliation, `404`/`422`/`405`, `429` rate limit + spoofed-IP/auth-fail throttle, empty CORS, HSTS/Permissions-Policy, zero-secret logs, key rotation, OpenAPI contract validation. |
+| Live Production Security Check (`scripts/verify_live.py`) | **6 / 6 PASS** | Verified live on Render: `health_200`, `funds_unauth_rejected` (`401`), `funds_auth_200`, `cors_localhost_blocked` (no Allow-Origin), `cf_connecting_ip_spoof_rejected` (`403` at Cloudflare edge), `spoofed_xff_true_client_ip_hit_429` (`429`). |
 | Upstream Sync Reconciliation | **`$0.00` revenue delta** | `5` companies, `5` peer summaries, `115` quarterly rows synced from `fin_report.db` (`$1,108,643,298,000.00` cumulative revenue across rows); `14` fund-quarters & `12` convergence signals loaded into `116.0 KB` `data/api_snapshot.db`. |
 | Live Swagger Auth Verification | **`401` unauth / `200` with `X-API-Key`** | Verified live on `https://fin-data-api.onrender.com/docs`: `GET /v1/financials/KO` returned `401` unauthenticated and `200` authenticated (`data_source: synced_live_project2`). |
 | Live Render Warm Cloud Load Test (`2026-12-20T16:13:24Z`, `50` req, conc `5`, `6.618s`) | **7.6 req/s (`p50=448.26 ms`, `p95=1,239.42 ms`)** | `50/50` HTTP `200` (`0` errors, `0` `429`s; `min=304.53 ms`, `p99/max=2,347.23 ms`) against `https://fin-data-api.onrender.com` ([load_test_report.md](docs/load_test_report.md)). |
