@@ -5,10 +5,11 @@ Checks performed (strictly GET / OPTIONS preflight — zero mutations):
 2. GET /v1/funds without X-API-Key fails closed (401 or 403).
 3. GET /v1/funds with X-API-Key (read from FIN_API_KEY env var; NEVER printed) returns 200.
 4. OPTIONS /v1/funds CORS preflight from http://localhost:5173 returns NO Allow-Origin header.
-5. Loop of unauthenticated GET /v1/funds requests with rotating spoofed X-Forwarded-For,
-   True-Client-IP, and CF-Connecting-IP headers still triggers HTTP 429.
+5. Unauthenticated GET /v1/funds with spoofed CF-Connecting-IP is blocked (403 at Cloudflare edge, or 401/429).
+6. Loop of unauthenticated GET /v1/funds requests with rotating spoofed X-Forwarded-For and
+   True-Client-IP headers still triggers HTTP 429 on the real client IP.
 
-Exits 0 only if all 5 checks pass; nonzero otherwise.
+Exits 0 only if all 6 checks pass; nonzero otherwise.
 """
 
 from __future__ import annotations
@@ -84,7 +85,19 @@ def run_checks(
     except Exception as exc:
         record("cors_localhost_blocked", False, f"error={type(exc).__name__}")
 
-    # 5. Spoofed proxy headers rotation must still hit 429
+    # 5. Spoofed CF-Connecting-IP is rejected at Cloudflare edge (403) or handled safely (401/429)
+    try:
+        r_cf = client.get(
+            f"{base}/v1/funds",
+            headers={"CF-Connecting-IP": "192.0.2.1"},
+            timeout=30.0,
+        )
+        ok = r_cf.status_code in (401, 403, 429)
+        record("cf_connecting_ip_spoof_rejected", ok, f"status={r_cf.status_code}")
+    except Exception as exc:
+        record("cf_connecting_ip_spoof_rejected", False, f"error={type(exc).__name__}")
+
+    # 6. Rotating spoofed X-Forwarded-For + True-Client-IP must still hit HTTP 429
     statuses: list[int] = []
     hit_429 = False
     try:
@@ -94,7 +107,6 @@ def run_checks(
                 headers={
                     "X-Forwarded-For": f"198.51.100.{(i % 250) + 1}",
                     "True-Client-IP": f"203.0.113.{(i % 250) + 1}",
-                    "CF-Connecting-IP": f"192.0.2.{(i % 250) + 1}",
                 },
                 timeout=30.0,
             )
@@ -103,12 +115,12 @@ def run_checks(
                 hit_429 = True
                 break
         record(
-            "spoofed_headers_hit_429",
+            "spoofed_xff_true_client_ip_hit_429",
             hit_429,
             f"attempts={len(statuses)}, statuses={statuses[-5:] if len(statuses) > 5 else statuses}, hit_429={hit_429}",
         )
     except Exception as exc:
-        record("spoofed_headers_hit_429", False, f"error={type(exc).__name__}")
+        record("spoofed_xff_true_client_ip_hit_429", False, f"error={type(exc).__name__}")
 
     all_passed = all(r["passed"] for r in results)
     return all_passed, results

@@ -262,6 +262,8 @@ def test_verify_live_script_passes_and_never_prints_key(capsys) -> None:
     assert by_name["funds_unauth_rejected"]["passed"] is True
     assert by_name["funds_auth_200"]["passed"] is True
     assert by_name["cors_localhost_blocked"]["passed"] is True
+    assert by_name["cf_connecting_ip_spoof_rejected"]["passed"] is True
+    assert "spoofed_xff_true_client_ip_hit_429" in by_name
     # Note: on TestClient, rotating True-Client-IP simulates Render edge header override; check secret never appears
     assert TEST_API_KEY not in str(results)
     captured = capsys.readouterr()
